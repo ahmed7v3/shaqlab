@@ -6,6 +6,9 @@ on:
     branches: [main]
     tags: ['v*']
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: windows-latest
@@ -57,7 +60,12 @@ jobs:
           }
           $procs = Get-Process -Name shaqlab -ErrorAction SilentlyContinue
           if (-not $procs) { Write-Error "FAIL: no shaqlab process found"; exit 1 }
-          Write-Host "PASS: process alive after 15s (pid $($procs[0].Id))"
+          $main = $procs[0]
+          Write-Host "PASS: process alive after 15s (pid $($main.Id))"
+          Write-Host "window handle: $($main.MainWindowHandle)  title: '$($main.MainWindowTitle)'"
+          if ($main.MainWindowHandle -eq 0) {
+            Write-Host "WARN: no main window handle yet - the webview may still be starting"
+          }
 
           Add-Type -AssemblyName System.Windows.Forms
           Add-Type -AssemblyName System.Drawing
@@ -69,6 +77,21 @@ jobs:
           $bmp.Save("$PWD\run-screenshot.png", [System.Drawing.Imaging.ImageFormat]::Png)
           Write-Host "screenshot saved"
           Stop-Process -Name shaqlab -Force
+
+      - name: Publish a public release with the exe
+        if: success()
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v0.1.0
+          name: شقلب 0.1.0 (تجريبي)
+          body: |
+            نسخة تجريبية للتجربة على ويندوز.
+            حمّل `shaqlab.exe` وشغّله. محتاج WebView2 (موجود افتراضيًا في ويندوز 10/11).
+          files: |
+            tauri/src-tauri/target/release/shaqlab.exe
+            run-screenshot.png
+          draft: false
+          prerelease: false
 
       - uses: actions/upload-artifact@v4
         if: always()

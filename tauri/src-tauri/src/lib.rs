@@ -191,10 +191,10 @@ fn show_float(app: &AppHandle) {
 mod win {
     use super::*;
     use enigo::{Direction, Enigo, Key, Keyboard, Settings};
-    use windows::Win32::Foundation::{HINSTANCE, LPARAM, LRESULT, WPARAM};
+    use windows::Win32::Foundation::{HINSTANCE, HWND, LPARAM, LRESULT, WPARAM};
     use windows::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_CONTROL};
     use windows::Win32::UI::WindowsAndMessaging::{
-        CallNextHookEx, GetMessageW, SetWindowsHookExW, MSG, WH_MOUSE_LL, WM_RBUTTONDOWN,
+        CallNextHookEx, GetMessageW, SetWindowsHookExW, HHOOK, MSG, WH_MOUSE_LL, WM_RBUTTONDOWN,
     };
 
     static APP_HANDLE: OnceLock<AppHandle> = OnceLock::new();
@@ -209,7 +209,7 @@ mod win {
         use uiautomation::UIAutomation;
         let automation = UIAutomation::new().ok()?;
         let element = automation.get_focused_element().ok()?;
-        let pattern = element.get_pattern::<uiautomation::patterns::TextPattern>().ok()?;
+        let pattern = element.get_pattern::<uiautomation::patterns::UITextPattern>().ok()?;
         let ranges = pattern.get_selection().ok()?;
         let mut text = String::new();
         for range in ranges {
@@ -264,7 +264,7 @@ mod win {
                 }
             }
         }
-        CallNextHookEx(None, code, wparam, lparam)
+        CallNextHookEx(HHOOK::default(), code, wparam, lparam)
     }
 
     /// Low-level mouse hook: Ctrl + right click opens the full شقلب menu.
@@ -276,7 +276,7 @@ mod win {
                 return;
             }
             let mut msg = MSG::default();
-            while GetMessageW(&mut msg, None, 0, 0).as_bool() {}
+            while GetMessageW(&mut msg, HWND::default(), 0, 0).as_bool() {}
         });
     }
 }
@@ -321,7 +321,7 @@ pub fn run() {
             use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut};
             let handle = app.handle().clone();
             let alt_space = Shortcut::new(Some(Modifiers::ALT), Code::Space);
-            let _ = app.global_shortcut().register(alt_space);
+            let _ = app.handle().global_shortcut().register(alt_space);
 
             if let Some(tray) = app.tray_by_id("main-tray") {
                 let menu = tauri::menu::MenuBuilder::new(app.handle())
